@@ -1,0 +1,39 @@
+#SPDX-License-Identifier: MIT-0
+---
+# tasks file for test
+- name: Install apache httpd
+  ansible.builtin.apt:
+    name: apache2
+    state: present
+    update_cache: yes
+- name: Install update-ip script
+  ansible.builtin.copy:
+    src: update-ip.sh
+    dest: /usr/local/bin/update-ip.sh
+    mode: '0755'
+- name: Copy file with ownership and permissions
+  ansible.builtin.copy:
+    src: files/index.html
+    dest: /var/www/html/index.html
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Run update-ip script
+  ansible.builtin.command:
+    cmd: /usr/local/bin/update-ip.sh
+  ignore_errors: true
+  register: script_result
+
+- name: Debug script output
+  ansible.builtin.debug:
+    msg: "{{ script_result.stdout_lines }}"
+
+- name: Ensure apache is running
+  ansible.builtin.service:
+      name: apache2
+      state: started
+      enabled: true 
+  notify:
+    - restart apache
+  
